@@ -1,0 +1,115 @@
+#
+# ccs - component control script for the VMTOOLSD component
+#
+# custom(ADM) runs this at the beginning and end of every phase of an
+# install, upgrade or removal. $1 is the step, $2 the keyword list, $3 the
+# package list. See ccs(CDMT).
+#
+# Two rules from that manual page shape this script. It must not write to
+# stdout or stderr, so everything is logged instead and every command is
+# redirected. And a daemon must be stopped in the PRE_UNEXPORT step, which
+# is where the removal work is done.
+#
+# The work happens at POST_EXPORT because it depends on the export symlinks
+# under /usr/local, which do not exist until the EXPORT phase has run.
+#
+# Written for the original Bourne shell: backticks, no $(...), no local.
+
+STEP=$1
+
+INITSRC=/usr/local/etc/vmtoolsd-sco.init
+INITDST=/etc/init.d/vmtoolsd-sco
+HOOKDIR=/usr/local/etc/vmtoolsd
+RCSTART=/etc/rc2.d/S99vmtoolsd-sco
+RCSTOP=/etc/rc0.d/K01vmtoolsd-sco
+
+OK=0
+WARN=2
+
+# custom sets $LOGFILE. ccsSetup.sh gives us ccsLog where it is available,
+# but this script does not depend on it being there.
+if [ -r /ibin/ccsSetup.sh ]
+then
+	. /ibin/ccsSetup.sh > /dev/null 2>&1
+fi
+
+log() {
+	if [ -n "$LOGFILE" ]
+	then
+		echo "vmtoolsd-sco: $1" >> $LOGFILE 2>/dev/null
+	fi
+	return 0
+}
+
+case "$STEP" in
+
+POST_EXPORT)
+	rc=$OK
+
+	if [ ! -r $INITSRC ]
+	then
+		log "$INITSRC is missing, cannot install the init script"
+		exit $WARN
+	fi
+
+	# A real copy, not a symlink: /etc/init.d must keep working after the
+	# component is removed from /opt/K, and rc scripts run before any
+	# filesystem but / is guaranteed to be mounted.
+	rm -f $INITDST > /dev/null 2>&1
+	cp $INITSRC $INITDST > /dev/null 2>&1
+	if [ -f $INITDST ]
+	then
+		chmod 0755 $INITDST > /dev/null 2>&1
+		chown root $INITDST > /dev/null 2>&1
+		chgrp sys $INITDST > /dev/null 2>&1
+		log "installed $INITDST"
+	else
+		log "could not copy $INITSRC to $INITDST"
+		rc=$WARN
+	fi
+
+	# The hook directory is not in the package: CDMT records only
+	# directories that contain files, and this one ships empty.
+	if [ ! -d $HOOKDIR ]
+	then
+		mkdir $HOOKDIR > /dev/null 2>&1
+		chmod 0755 $HOOKDIR > /dev/null 2>&1
+		log "created $HOOKDIR"
+	fi
+
+	if [ -f $INITDST ]
+	then
+		rm -f $RCSTART $RCSTOP > /dev/null 2>&1
+		ln -s $INITDST $RCSTART > /dev/null 2>&1
+		ln -s $INITDST $RCSTOP > /dev/null 2>&1
+		log "linked $RCSTART and $RCSTOP"
+
+		$INITDST start > /dev/null 2>&1
+		log "started the daemon"
+	fi
+
+	exit $rc
+	;;
+
+PRE_UNEXPORT)
+	# Stop the daemon before anything it depends on is unexported.
+	if [ -f $INITDST ]
+	then
+		$INITDST stop > /dev/null 2>&1
+		log "stopped the daemon"
+	fi
+
+	rm -f $RCSTART $RCSTOP > /dev/null 2>&1
+	rm -f $INITDST > /dev/null 2>&1
+	log "removed the init script and its rc links"
+
+	# Leave the hook directory alone unless it is empty: anything in it was
+	# written by the administrator, not by this package.
+	rmdir $HOOKDIR > /dev/null 2>&1
+
+	exit $OK
+	;;
+
+esac
+
+exit $OK

@@ -1,0 +1,28 @@
+#!/bin/sh
+# /etc/rc2.d/S99vmtoolsd-sco — start the daemon at boot.
+#
+# Or invoke from /etc/inittab as a respawning entry, e.g.:
+#   vmt:23:respawn:/usr/local/sbin/vmtoolsd-sco -f -i 60 > /dev/null 2>&1
+
+case "$1" in
+    start)
+        if [ -x /usr/local/sbin/vmtoolsd-sco ]; then
+            echo "Starting vmtoolsd-sco..."
+            /usr/local/sbin/vmtoolsd-sco -i 60
+        fi
+        ;;
+    stop)
+        echo "Stopping vmtoolsd-sco..."
+        kill `ps -ef | grep '/usr/local/sbin/vmtoolsd-sco' | grep -v grep | awk '{print $2}'` 2>/dev/null
+        ;;
+    restart)
+        $0 stop
+        sleep 1
+        $0 start
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}" >&2
+        exit 1
+        ;;
+esac
+exit 0

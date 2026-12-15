@@ -1,0 +1,63 @@
+#!/bin/sh
+#
+# vmtoolsd-sco - VMware guest tools daemon for OpenServer 5.0.7
+#
+# Install as /etc/init.d/vmtoolsd-sco with a link at /etc/rc2.d/S99vmtoolsd-sco.
+# Written for the original Bourne shell that OpenServer ships as /bin/sh, so
+# backticks rather than $(...), which that shell rejects outright.
+
+BIN=/usr/local/sbin/vmtoolsd-sco
+LOG=/var/adm/vmtoolsd-sco.log
+INTERVAL=60
+
+# Match the daemon by its full path. A bare "vmtoolsd-sco" also matches this
+# script, which runs as /etc/rc2.d/S99vmtoolsd-sco, so at boot it would find
+# itself, decide the daemon was already running and start nothing.
+vmtoolsd_pids() {
+	ps -ef | grep '[/]usr/local/sbin/vmtoolsd-sco' | awk '{print $2}'
+}
+
+case "$1" in
+start)
+	if [ ! -x $BIN ]; then
+		echo "vmtoolsd-sco: $BIN not found"
+		exit 1
+	fi
+	pids=`vmtoolsd_pids`
+	if [ -n "$pids" ]; then
+		echo "vmtoolsd-sco already running"
+		exit 0
+	fi
+	# The daemon backgrounds itself unless given -f.
+	$BIN -i $INTERVAL >> $LOG 2>&1
+	echo "Starting vmtoolsd-sco ... done."
+	;;
+
+stop)
+	pids=`vmtoolsd_pids`
+	if [ -n "$pids" ]; then
+		kill $pids 2>/dev/null
+		echo "Stopping vmtoolsd-sco ... done."
+	fi
+	;;
+
+restart)
+	$0 stop
+	$0 start
+	;;
+
+status)
+	pids=`vmtoolsd_pids`
+	if [ -n "$pids" ]; then
+		echo "vmtoolsd-sco running, pid $pids"
+	else
+		echo "vmtoolsd-sco not running"
+	fi
+	;;
+
+*)
+	echo "usage: $0 {start|stop|restart|status}"
+	exit 1
+	;;
+esac
+exit 0

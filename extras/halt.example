@@ -1,0 +1,4 @@
+#!/bin/sh
+# Example halt hook — runs before the host-initiated halt.
+# Put real version at /usr/local/etc/vmtoolsd/halt and chmod +x.
+echo "vmtoolsd-sco: halt hook fired at `date`" >> /var/log/vmtoolsd.log

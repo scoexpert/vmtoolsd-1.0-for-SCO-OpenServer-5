@@ -1,0 +1,14 @@
+# Build artifacts. The leading slash matters: without it this pattern also
+# matches prebuilt/vmtoolsd-sco, the binary this repository exists to ship.
+/vmtoolsd-sco
+*.o
+install/
+
+# Editor backups
+*.bak
+*.bak-*
+
+# Editor / OS
+*.swp
+*~
+.DS_Store
