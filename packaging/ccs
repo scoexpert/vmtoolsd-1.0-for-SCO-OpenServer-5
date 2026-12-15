@@ -23,17 +23,28 @@ HOOKDIR=/usr/local/etc/vmtoolsd
 RCSTART=/etc/rc2.d/S99vmtoolsd-sco
 RCSTOP=/etc/rc0.d/K01vmtoolsd-sco
 
+# Every step exits 0: custom(ADM) turns a non-zero exit into an error dialog
+# and halts, and nothing here is a failure to place the component's files.
 OK=0
-WARN=2
 
-# custom sets $LOGFILE. ccsSetup.sh gives us ccsLog where it is available,
-# but this script does not depend on it being there.
 if [ -r /ibin/ccsSetup.sh ]
 then
 	. /ibin/ccsSetup.sh > /dev/null 2>&1
 fi
 
+# custom(ADM) on 5.0.7 does NOT set $LOGFILE for a control script, whatever
+# ccs(CDMT) implies. The environment it passes is CCS_CUSTOM,
+# CCS_DEBUG_COMPONENT, CCS_DEBUG_STEP, SSO_SHARED_ROOT, SSO_CLIENT_ROOT,
+# SSO_EXPORT_TARGET, CCS_PERSISTENT_STORAGE on the install steps, and PATH.
+# An earlier version of this script logged only to $LOGFILE and therefore
+# logged nothing at all, silently, while still doing its work. It writes to a
+# file of its own now and treats $LOGFILE as a bonus.
+CCSLOG=/var/adm/vmtoolsd-sco-ccs.log
+[ -d /var/adm ] || CCSLOG=/tmp/vmtoolsd-sco-ccs.log
+
 log() {
+	echo "vmtoolsd-sco ccs `date '+%Y-%m-%d %H:%M:%S'` ${CCS_DEBUG_STEP:-$STEP}: $1" \
+		>> $CCSLOG 2>/dev/null
 	if [ -n "$LOGFILE" ]
 	then
 		echo "vmtoolsd-sco: $1" >> $LOGFILE 2>/dev/null
@@ -46,10 +57,14 @@ case "$STEP" in
 POST_EXPORT)
 	rc=$OK
 
+	# Not a warning exit: custom(ADM) turns any non-zero exit from a ccs
+	# step into an error dialog and halts, which on an unattended install
+	# strands it half done. The files are correct either way, and what
+	# happened is in $CCSLOG.
 	if [ ! -r $INITSRC ]
 	then
 		log "$INITSRC is missing, cannot install the init script"
-		exit $WARN
+		exit $OK
 	fi
 
 	# A real copy, not a symlink: /etc/init.d must keep working after the
@@ -65,7 +80,6 @@ POST_EXPORT)
 		log "installed $INITDST"
 	else
 		log "could not copy $INITSRC to $INITDST"
-		rc=$WARN
 	fi
 
 	# The hook directory is not in the package: CDMT records only

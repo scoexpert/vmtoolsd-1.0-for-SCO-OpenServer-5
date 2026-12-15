@@ -61,6 +61,19 @@ guest tools daemon for OpenServer 5**, so it is listed, verifiable with
 Removal stops the daemon and takes the init script and its `rc` links with
 it. Hook scripts you wrote are left alone.
 
+All of that beyond placing the files is done by the package's **control
+script**, `packaging/ccs`, which `custom` runs at each phase. It writes what it
+did to **`/var/adm/vmtoolsd-sco-ccs.log`**, which is where to look afterwards:
+`custom` is a full-screen application, so a control script is not allowed to
+print anything.
+
+`vols/build-vols.sh` rebuilds the package from this repository, on the SCO
+build server where CDMT lives.
+
+Unlike [`openssh-sco`](https://github.com/scoexpert/OpenSSH-10.5p1-for-SCO-OpenServer-5),
+this package can safely be removed over an ssh session: nothing in it is
+serving that session.
+
 This does **not** apply the ACPI patch, which modifies and relinks the
 kernel; see [ACPI.md](ACPI.md) and run it yourself when you want it.
 
