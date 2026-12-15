@@ -42,17 +42,25 @@ What we *do* provide is the stuff a SCO admin uses every week.
 
 ### From the VOLs package
 
-Copy the `vols/VOL.000.*` files to a directory on the SCO box and let
-Software Manager do the work:
+On the SCO box, as root:
 
 ```sh
-/etc/custom -i -z /u1/vols/TAPE -p Scoexpert:VMTOOLSD
+/usr/local/bin/curl -LO https://github.com/scoexpert/vmtoolsd-1.0-for-SCO-OpenServer-5/releases/download/v1.0.0/vmtoolsd-1.0-vols.tar.gz
+/bin/gunzip -c vmtoolsd-1.0-vols.tar.gz | /usr/bin/tar xf -
+/etc/custom -i -z `pwd`/vmtoolsd-1.0-vols -p Scoexpert:VMTOOLSD
 ```
 
+The archive unpacks to a directory holding `VOL.000.000` to `VOL.000.003`,
+which is the media `custom` reads.
+
+Note the full path to `curl`. OpenServer's own curl at `/usr/bin/curl` is from
+2005, wins on the default `PATH`, and cannot verify a current GitHub
+certificate.
+
 That installs the daemon, installs and links the init script, creates the
-hook directory and starts the daemon, in one step. It registers as **VMware
-guest tools daemon for OpenServer 5**, so it is listed, verifiable with
-`custom -v strict` and removable:
+hook directory and starts the daemon, in one step. It registers as
+**`Scoexpert vmtoolsd-sco, VMware guest tools`**, so it is listed by
+`customquery swconfig`, verifiable with `custom -v strict` and removable:
 
 ```sh
 /etc/custom -p Scoexpert:VMTOOLSD -r
@@ -68,7 +76,9 @@ did to **`/var/adm/vmtoolsd-sco-ccs.log`**, which is where to look afterwards:
 print anything.
 
 `vols/build-vols.sh` rebuilds the package from this repository, on the SCO
-build server where CDMT lives.
+build server where CDMT lives. The media itself is not carried in git: the
+release asset above is the published package, and a copy in the repository
+could only drift out of step with it.
 
 Unlike [`openssh-sco`](https://github.com/scoexpert/OpenSSH-10.5p1-for-SCO-OpenServer-5),
 this package can safely be removed over an ssh session: nothing in it is
@@ -79,10 +89,10 @@ kernel; see [ACPI.md](ACPI.md) and run it yourself when you want it.
 
 ### By hand
 
-Drop `prebuilt/vmtoolsd-sco` in place and start it:
+The daemon is a single binary and needs nothing else. On the SCO box, as root:
 
 ```sh
-# scp the binary to your SCO box, then on SCO:
+/usr/local/bin/curl -LO https://github.com/scoexpert/vmtoolsd-1.0-for-SCO-OpenServer-5/releases/download/v1.0.0/vmtoolsd-sco
 chmod +x vmtoolsd-sco
 mv vmtoolsd-sco /usr/local/sbin/vmtoolsd-sco
 mkdir -p /usr/local/etc/vmtoolsd
@@ -90,6 +100,10 @@ mkdir -p /usr/local/etc/vmtoolsd
 # Test once in foreground (Ctrl-C to stop):
 /usr/local/sbin/vmtoolsd-sco -v -f
 ```
+
+`prebuilt/vmtoolsd-sco` in this repository is the same binary, if you would
+rather clone than download. Installed this way nothing starts it at boot: see
+[Run at boot](#run-at-boot) below, which the package does for you.
 
 ### Run at boot
 

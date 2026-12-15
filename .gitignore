@@ -3,8 +3,10 @@
 vmtoolsd-sco
 !prebuilt/vmtoolsd-sco
 
-# CDMT build by-products. The VOL.000.NNN files are the package; the .files
-# and .sum siblings are scaffolding.
+# The package media. Built by vols/build-vols.sh and distributed through the
+# GitHub release, not carried in git. A copy here can only drift out of step
+# with the published asset, and did.
+vols/VOL.000.*
 vols/*.files
 vols/*.sum
 
