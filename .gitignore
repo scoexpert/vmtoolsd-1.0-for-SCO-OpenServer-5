@@ -1,14 +1,13 @@
-# Build artifacts. The leading slash matters: without it this pattern also
-# matches prebuilt/vmtoolsd-sco, the binary this repository exists to ship.
-/vmtoolsd-sco
+# Build output, regenerable by the Makefile.
 *.o
-install/
+vmtoolsd-sco
+!prebuilt/vmtoolsd-sco
 
-# Editor backups
-*.bak
-*.bak-*
+# CDMT build by-products. The VOL.000.NNN files are the package; the .files
+# and .sum siblings are scaffolding.
+vols/*.files
+vols/*.sum
 
-# Editor / OS
-*.swp
+# Editor and backup leftovers.
+*.bak-proplist
 *~
-.DS_Store

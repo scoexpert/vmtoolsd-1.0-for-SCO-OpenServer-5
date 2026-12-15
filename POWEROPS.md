@@ -1,6 +1,14 @@
 # Host-initiated power operations
 
-State as of 14 December 2026, tested against the ESXi build server.
+**Outcome: this works.** A host-initiated *Shut Down Guest* reaches the daemon,
+which runs `shutdown`, and OpenServer comes down cleanly; with the `uapm` patch
+in [ACPI.md](ACPI.md) the halt then powers the VM off. Both halves are verified
+on a stock 5.0.7 guest. [README.md](README.md) describes the behaviour you get;
+this document is the protocol work behind it, and its later sections were
+written while the state-change receive path was still being traced. Read it for
+the detail of the channel and the backdoor, not as a statement of what works.
+
+Protocol notes dated 14 December 2026, tested against the ESXi build server.
 
 ## The capability fix is built and the host accepts it
 
@@ -79,10 +87,11 @@ Vix: [vmxCommands.c:558]: VMAutomation_InitiatePowerOff. Trying hard powerOff
 never asked to shut the guest down, so the daemon was never given the chance to
 act and the dirty filesystems are fully accounted for.
 
-**The power-op path is therefore still untested.** The test is to use
-**Shut Down Guest** specifically, with the rebuilt daemon running. From the ESXi
-host that is `vim-cmd vmsvc/power.shutdown 34`; in the UI it is the
-Shut Down Guest OS action rather than Power Off.
+That log therefore says nothing about the power-op path either way. The test
+that does is **Shut Down Guest** specifically, with the rebuilt daemon running:
+from the ESXi host `vim-cmd vmsvc/power.shutdown 34`, or in the UI the Shut Down
+Guest OS action rather than Power Off. Run that way it works, which is what the
+banner above records.
 
 ## A real bug the log did expose
 
@@ -193,10 +202,11 @@ framing fix, and the channel survives the VIX exchange for 45 seconds and breaks
 only when the state change is attempted. So the remaining fault is localised to
 the state-change receive path rather than the VIX reply.
 
-The sensible next step is to stop guessing and read the reference implementation.
-`lib/rpcIn` and the TCLO receive loop in the 2010 open-vm-tools source answer how
-a state-change request is framed and what the guest must do to accept one; the
-source drop is already to hand in `sco-vmtools/` as a nested tarball.
+What settled it was the reference implementation rather than further guessing:
+`lib/rpcIn` and the TCLO receive loop in the 2010 open-vm-tools source state how
+a state-change request is framed and what the guest must do to accept one, and
+the source drop is to hand in `sco-vmtools/` as a nested tarball. Anyone
+extending the channel should start there for the same reason.
 
 **Source state:** `vmtoolsd-sco.c` carries the NUL fix, which is correct and
 should stay. It also carries a diagnostic change that replaces the property-list
