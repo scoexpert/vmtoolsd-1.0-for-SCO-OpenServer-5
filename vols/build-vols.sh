@@ -25,7 +25,7 @@ umask 022
 VERSION=1.0
 CODE=VMTOOLSD
 VENDOR=Scoexpert
-DESC="vmtoolsd-sco, VMware guest tools"
+DESC="Scoexpert vmtoolsd-sco, VMware guest tools"
 
 SRC=${SRC:-/u1/vmtoolsd-vols/src}
 STAGE=${STAGE:-/u1/vmtoolsd-vols/stage}
