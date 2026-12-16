@@ -251,7 +251,7 @@ packaging/
   ccs                        Control script custom(ADM) runs at each phase
 
 vols/
-  VOL.000.000-003            custom-installable VOLs distribution
+  build-vols.sh              Rebuilds the custom-installable VOLs package
 
 prebuilt/
   vmtoolsd-sco               14 KB stripped binary, start here
